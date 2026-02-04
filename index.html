@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tebak Brand Motor</title>
+    <style>
+        /* --- RESET & VARIABLES --- */
+        :root {
+            --primary: #4f46e5; /* Indigo */
+            --primary-dark: #4338ca;
+            --secondary: #ec4899; /* Pinkish for accent */
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-light: #64748b;
+            --success: #10b981;
+            --error: #ef4444;
+            --radius: 16px;
+            --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-main);
+            padding: 20px;
+        }
+
+        /* --- CONTAINER & CARD --- */
+        .app-container {
+            width: 100%;
+            max-width: 500px;
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            position: relative;
+            min-height: 500px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- SCREENS --- */
+        .screen {
+            padding: 30px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+            width: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateX(20px);
+        }
+
+        .screen.active {
+            opacity: 1;
+            pointer-events: all;
+            transform: translateX(0);
+            position: relative;
+        }
+
+        /* --- TYPOGRAPHY --- */
+        h1 {
+            font-size: 2rem;
+            color: var(--text-main);
+            margin-bottom: 10px;
+            font-weight: 800;
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+        }
+
+        p {
+            color: var(--text-light);
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        .badge {
+            background: #e0e7ff;
+            color: var(--primary);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+            display: inline-block;
+        }
+
+        /* --- BUTTONS --- */
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            max-width: 200px;
+            box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2);
+        }
+
+        .btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 10px -1px rgba(79, 70, 229, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        /* --- QUIZ UI --- */
+        .quiz-header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f1f5f9;
+        }
+
+        .score-box {
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .question-number {
+            font-size: 0.9rem;
+            color: var(--text-light);
+        }
+
+        /* PROGRESS BAR */
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* QUESTION CARD */
+        .question-text {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--text-main);
+            margin-bottom: 30px;
+            min-height: 60px; /* Prevent layout shift */
+        }
+
+        /* OPTIONS GRID */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .option-btn {
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            padding: 15px;
+            border-radius: 12px;
+            text-align: left;
+            font-size: 1rem;
+            color: var(--text-main);
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .option-btn:hover:not(.disabled) {
+            border-color: var(--primary);
+            background: #eef2ff;
+        }
+
+        /* FEEDBACK STATES */
+        .option-btn.correct {
+            background: #dcfce7;
+            border-color: var(--success);
+            color: #065f46;
+        }
+        
+        .option-btn.wrong {
+            background: #fee2e2;
+            border-color: var(--error);
+            color: #991b1b;
+        }
+
+        .option-btn.disabled {
+            cursor: default;
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        /* ICON STYLES */
+        .icon-large {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+            fill: var(--primary);
+        }
+
+        /* RESULT CIRCLE */
+        .result-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 6px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            margin-bottom: 20px;
+            position: relative;
+        }
+
+        .result-score {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--text-main);
+            line-height: 1;
+        }
+
+        .result-total {
+            font-size: 0.9rem;
+            color: var(--text-light);
+        }
+
+        /* RESPONSIVE */
+        @media (min-width: 600px) {
+            .options-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .question-text {
+                font-size: 1.3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <!-- HALAMAN START -->
+        <div id="start-screen" class="screen active">
+            <!-- Icon Motor SVG sederhana -->
+            <svg class="icon-large" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M19.5,16.5V12C19.5,12 18.5,11.5 18.5,10.5C18.5,9.5 19.5,9 19.5,9H16.5C16.5,9 15.5,9.5 15.5,10.5C15.5,11.5 16.5,12 16.5,12H19.5V16.5H16.5V14H7.5V16.5H4.5V12C4.5,12 5.5,11.5 5.5,10.5C5.5,9.5 4.5,9 4.5,9H1.5C1.5,9 0.5,9.5 0.5,10.5C0.5,11.5 1.5,12 1.5,12H4.5V16.5H3A2,2 0 0,0 1,18.5A2,2 0 0,0 3,20.5H4.5V22H7.5V20.5H16.5V22H19.5V20.5H21A2,2 0 0,0 23,18.5A2,2 0 0,0 21,16.5H19.5M8,6.5H16V5H8V6.5M9,3H15V1.5H9V3Z" />
+            </svg>
+            <div class="badge">Quiz Trivia Otomotif</div>
+            <h1>Tebak Brand Motor</h1>
+            <p>Uji pengetahuanmu tentang merek motor, slogan, dan model legendaris di Indonesia.</p>
+            <button class="btn" onclick="startGame()">Mulai Main</button>
+        </div>
+
+        <!-- HALAMAN GAME -->
+        <div id="game-screen" class="screen">
+            <div class="quiz-header">
+                <span class="question-number">Soal <span id="q-current">1</span>/<span id="q-total">10</span></span>
+                <span class="score-box">Skor: <span id="score-display">0</span></span>
+            </div>
+            
+            <div class="progress-container">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+
+            <div class="question-text" id="question-text">
+                Loading pertanyaan...
+            </div>
+
+            <div class="options-grid" id="options-container">
+                <!-- Tombol opsi akan digenerate via JS -->
+            </div>
+        </div>
+
+        <!-- HALAMAN HASIL -->
+        <div id="result-screen" class="screen">
+            <div class="result-circle">
+                <span class="result-score" id="final-score">0</span>
+                <span class="result-total">/ 100</span>
+            </div>
+            <h2>Permainan Selesai!</h2>
+            <p id="feedback-message">Kamu hebat!</p>
+            <button class="btn" onclick="restartGame()">Main Lagi</button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- DATA SOAL ---
+        const questions = [
+            {
+                question: "Slogan manakah yang identik dengan brand Honda?",
+                options: ["Semakin di Depan", "Satu Hati", "Nyalakan Nyali", "Inovasi Tiada Henti"],
+                answer: 1 // Index jawaban benar (Satu Hati)
+            },
+            {
+                question: "Motor sport 'Ninja' adalah produk andalan dari pabrikan...",
+                options: ["Suzuki", "Yamaha", "Kawasaki", "Ducati"],
+                answer: 2
+            },
+            {
+                question: "Pabrikan manakah yang memproduksi motor matic 'NMAX'?",
+                options: ["Honda", "Yamaha", "Suzuki", "TVS"],
+                answer: 1
+            },
+            {
+                question: "Logo 'Garpu Tala' adalah ciri khas dari merek motor...",
+                options: ["Yamaha", "Honda", "Kawasaki", "BMW"],
+                answer: 0
+            },
+            {
+                question: "Motor legendaris 'RX-King' sering dijuluki sebagai motor apa?",
+                options: ["Motor Bebek", "Motor Jambret", "Motor Gede", "Motor Santai"],
+                answer: 1
+            },
+            {
+                question: "Brand asal Italia yang terkenal dengan skuter klasiknya adalah...",
+                options: ["Lambretta", "Vespa", "Piaggio", "Benelli"],
+                answer: 1
+            },
+            {
+                question: "'Hayabusa' pernah menjadi motor tercepat di dunia. Siapa pembuatnya?",
+                options: ["Kawasaki", "Suzuki", "Honda", "Yamaha"],
+                answer: 1
+            },
+            {
+                question: "Moge (Motor Gede) yang identik dengan suara mesin V-Twin menggelegar asal Amerika adalah...",
+                options: ["Triumph", "Royal Enfield", "Harley Davidson", "KTM"],
+                answer: 2
+            },
+            {
+                question: "Seri 'GS' (Gelände/Straße) adalah motor petualang ikonik dari...",
+                options: ["KTM", "Ducati", "BMW Motorrad", "Husqvarna"],
+                answer: 2
+            },
+            {
+                question: "Warna hijau (Lime Green) adalah warna kebanggaan pabrikan...",
+                options: ["Yamaha", "Honda", "Kawasaki", "Vespa"],
+                answer: 2
+            }
+        ];
+
+        // --- GAME STATE ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let canAnswer = false;
+
+        // --- DOM ELEMENTS ---
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const qCurrentEl = document.getElementById('q-current');
+        const qTotalEl = document.getElementById('q-total');
+        const scoreEl = document.getElementById('score-display');
+        const progressBar = document.getElementById('progress-bar');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        
+        const finalScoreEl = document.getElementById('final-score');
+        const feedbackMsg = document.getElementById('feedback-message');
+
+        // --- FUNGSI UTAMA ---
+
+        function startGame() {
+            score = 0;
+            currentQuestionIndex = 0;
+            updateScoreDisplay();
+            
+            switchScreen(gameScreen);
+            loadQuestion();
+        }
+
+        function switchScreen(activeScreen) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            activeScreen.classList.add('active');
+        }
+
+        function loadQuestion() {
+            canAnswer = true;
+            const currentQ = questions[currentQuestionIndex];
+            
+            // Update UI Counters
+            qCurrentEl.textContent = currentQuestionIndex + 1;
+            qTotalEl.textContent = questions.length;
+            
+            // Update Progress Bar
+            const progress = ((currentQuestionIndex) / questions.length) * 100;
+            progressBar.style.width = `${progress}%`;
+
+            // Set Content
+            questionText.textContent = currentQ.question;
+            optionsContainer.innerHTML = '';
+
+            // Generate Options
+            currentQ.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = opt;
+                btn.onclick = () => handleAnswer(index, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(selectedIndex, btnElement) {
+            if (!canAnswer) return;
+            canAnswer = false;
+
+            const correctIndex = questions[currentQuestionIndex].answer;
+            const buttons = optionsContainer.querySelectorAll('.option-btn');
+
+            // Feedback Visual
+            if (selectedIndex === correctIndex) {
+                btnElement.classList.add('correct');
+                score += 10;
+                updateScoreDisplay();
+            } else {
+                btnElement.classList.add('wrong');
+                // Tampilkan jawaban yang benar
+                buttons[correctIndex].classList.add('correct');
+            }
+
+            // Disable all buttons
+            buttons.forEach(btn => btn.classList.add('disabled'));
+
+            // Lanjut ke soal berikutnya setelah delay
+            setTimeout(() => {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < questions.length) {
+                    loadQuestion();
+                } else {
+                    endGame();
+                }
+            }, 1200);
+        }
+
+        function updateScoreDisplay() {
+            scoreEl.textContent = score;
+        }
+
+        function endGame() {
+            // Full Progress Bar
+            progressBar.style.width = '100%';
+            
+            finalScoreEl.textContent = score;
+            
+            // Pesan Feedback berdasarkan skor
+            if (score === 100) {
+                feedbackMsg.textContent = "Sempurna! Kamu adalah pakar motor sejati!";
+            } else if (score >= 70) {
+                feedbackMsg.textContent = "Hebat! Pengetahuan otomotifmu sangat luas.";
+            } else if (score >= 40) {
+                feedbackMsg.textContent = "Lumayan, tapi masih perlu banyak membaca majalah motor.";
+            } else {
+                feedbackMsg.textContent = "Waduh, sepertinya kamu harus lebih sering ke bengkel!";
+            }
+
+            setTimeout(() => {
+                switchScreen(resultScreen);
+            }, 500);
+        }
+
+        function restartGame() {
+            startGame();
+        }
+    </script>
+</body>
+</html>
